@@ -1,0 +1,199 @@
+{
+  "output": {
+    "blocklist": [],
+    "equalizer#0": {
+      "balance": 0.0,
+      "bypass": false,
+      "input-gain": -5.35,
+      "left": {
+        "band0": {
+          "frequency": 33.4,
+          "gain": 2.13,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.55,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band1": {
+          "frequency": 140.8,
+          "gain": 2.87,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.624,
+          "slope": "x1",
+          "solo": false,
+          "type": "Lo-shelf",
+          "width": 4.0
+        },
+        "band2": {
+          "frequency": 231.0,
+          "gain": -3.85,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.914,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band3": {
+          "frequency": 937.5,
+          "gain": 1.41,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.804,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band4": {
+          "frequency": 2580.7,
+          "gain": -1.38,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.55,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band5": {
+          "frequency": 3473.7,
+          "gain": 3.12,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.462,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band6": {
+          "frequency": 8715.6,
+          "gain": -2.84,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.826,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band7": {
+          "frequency": 10500.0,
+          "gain": 1.64,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.019,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        }
+      },
+      "mode": "IIR",
+      "num-bands": 8,
+      "output-gain": 0.0,
+      "pitch-left": 0.0,
+      "pitch-right": 0.0,
+      "right": {
+        "band0": {
+          "frequency": 33.4,
+          "gain": 2.13,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.55,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band1": {
+          "frequency": 140.8,
+          "gain": 2.87,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.624,
+          "slope": "x1",
+          "solo": false,
+          "type": "Lo-shelf",
+          "width": 4.0
+        },
+        "band2": {
+          "frequency": 231.0,
+          "gain": -3.85,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.914,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band3": {
+          "frequency": 937.5,
+          "gain": 1.41,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.804,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band4": {
+          "frequency": 2580.7,
+          "gain": -1.38,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 0.55,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band5": {
+          "frequency": 3473.7,
+          "gain": 3.12,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.462,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band6": {
+          "frequency": 8715.6,
+          "gain": -2.84,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.826,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        },
+        "band7": {
+          "frequency": 10500.0,
+          "gain": 1.64,
+          "mode": "RLC (BT)",
+          "mute": false,
+          "q": 1.019,
+          "slope": "x1",
+          "solo": false,
+          "type": "Bell",
+          "width": 4.0
+        }
+      },
+      "split-channels": false
+    },
+    "plugins_order": [
+      "equalizer#0"
+    ]
+  }
+}

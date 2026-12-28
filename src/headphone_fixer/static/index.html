@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Headphone Fixer — Acoustic Substitution &amp; Regularized IEM EQ</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #171c26;
+      --panel-alt: #1e2533;
+      --border: #2a3346;
+      --text: #e6ecf5;
+      --muted: #93a1b8;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, select, input[type="text"], input[type="number"] {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 0.86rem;
+    }
+    button { cursor: pointer; font-weight: 500; transition: border-color 0.15s, background 0.15s; }
+    button:hover { border-color: var(--accent); background: #232c3d; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { border-color: #7f1d1d; color: var(--bad); }
+    button.danger:hover { background: #2d1418; border-color: var(--bad); }
+    button.active-audio { background: #065f46; border-color: var(--ok); color: #ecfdf5; }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 22px 0;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    nav.tabs button {
+      border-radius: 8px 8px 0 0;
+      border-bottom: none;
+      padding: 9px 14px;
+      background: transparent;
+      color: var(--muted);
+    }
+    nav.tabs button.active {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 18px 22px 48px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; color: #f8fafc; }
+    .card h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
+    }
+    .badge.ok { background: rgba(52,211,153,0.16); color: var(--ok); }
+    .badge.warn { background: rgba(251,191,36,0.16); color: var(--warn); }
+    .badge.bad { background: rgba(248,113,113,0.16); color: var(--bad); }
+    .badge.info { background: rgba(56,189,248,0.16); color: var(--accent); }
+
+    .alert {
+      padding: 10px 13px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; border-left: 3px solid;
+    }
+    .alert.warn { background: rgba(251,191,36,0.09); border-color: var(--warn); color: #fde68a; }
+    .alert.bad { background: rgba(248,113,113,0.1); border-color: var(--bad); color: #fecaca; }
+    .alert.info { background: rgba(56,189,248,0.09); border-color: var(--accent); color: #bae6fd; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+
+    .plot-box { width: 100%; height: 420px; }
+    .plot-box-sm { width: 100%; height: 300px; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .band-col {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .band-col.playing { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+    .band-col input[type="range"] { width: 100%; margin: 8px 0; accent-color: var(--accent); }
+    .band-val { font-family: monospace; font-size: 0.86rem; color: var(--accent); font-weight: 600; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); }
+    .kpi .val { font-size: 1.12rem; font-weight: 700; margin-top: 2px; }
+
+    #toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 999;
+      background: #1e293b; border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Headphone Fixer — Custom IEM Calibration Studio</h1>
+      <p>SM58 Bare-Capsule Substitution (30 Hz–4 kHz) &bull; Narrowband Psychoacoustics (1.5–14 kHz) &bull; Regularized PEQ</p>
+    </div>
+    <div class="header-actions">
+      <button onclick="loadDemoSession()">Load Synthetic CIEM Demo</button>
+      <button onclick="saveSession()">Save Session</button>
+      <button class="primary" onclick="runCalibration()">Run Calibration &amp; Optimize EQ</button>
+      <button class="danger" onclick="resetSession()">Reset</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="tab-capture">1. Setup, Sweeps &amp; Stage 0</button>
+    <button data-tab="tab-substitution">2. SM58 Substitution (30 Hz–4 kHz)</button>
+    <button data-tab="tab-psycho">3. Psychoacoustic Lab (1.5–14 kHz)</button>
+    <button data-tab="tab-fusion">4. Bayesian Fusion &amp; Consistency</button>
+    <button data-tab="tab-peq">5. Regularized PEQ &amp; Export</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: SETUP, SWEEPS & STAGE 0 -->
+    <section id="tab-capture" class="tab-pane active">
+      <div class="alert info">
+        <strong>Hardware Protocol Reminder (UMC202HD + Low-Z DAC + Custom Variations CIEM):</strong>
+        Use the <strong>UMC202HD Input 1 XLR</strong> strictly for the unscrewed <strong>Shure SM58 (bare R59 capsule)</strong> with <strong>PAD OFF, +48V OFF, Direct Monitor OFF</strong>.
+        Drive both the <strong>Blessing 2</strong> and <strong>Variations CIEM</strong> from your <strong>&lt;1 &Omega; DAC/dongle</strong> at low sweep level (~0.04–0.06 amplitude &approx; 80–86 dB SPL).
+        Slip a soft silicone collar 2–3 mm behind the CIEM bores before sealing to the coupler tube with Blu-Tack.
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Reference Frame &amp; Live ESS Sweep Capture</h2>
+          <div class="form-row">
+            <div class="field">
+              <label>Reference IEM (Substitution Standard)</label>
+              <select id="sel-ref" onchange="updateSettings()">
+                <option value="oratory1990_moondrop_blessing_2_iec711">Moondrop Blessing 2 (Oratory1990 IEC-711)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Target Curve (Locked to IEC-711 Frame)</label>
+              <select id="sel-target" onchange="updateSettings()">
+                <option value="harman_ie_2019v2">Harman IE 2019v2 (IEC-711)</option>
+                <option value="oratory1990_moondrop_variations_stock_iec711">Moondrop Variations Stock (IEC-711)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Mic Input Device (UMC202HD)</label>
+              <select id="sel-in-dev"></select>
+            </div>
+            <div class="field">
+              <label>DAC Output Device (&lt;1 &Omega; Dongle)</label>
+              <select id="sel-out-dev"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Measurement Role</label>
+              <select id="sel-role">
+                <option value="ref_l">Reference: Blessing 2 (Left)</option>
+                <option value="ref_r">Reference: Blessing 2 (Right)</option>
+                <option value="dut_l" selected>DUT: Variations CIEM (Left)</option>
+                <option value="dut_r">DUT: Variations CIEM (Right)</option>
+                <option value="depth_shallow">Depth Check: Shallow (-2 mm)</option>
+                <option value="depth_deep">Depth Check: Deep (+2 mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Input Channel (UMC202HD)</label>
+              <select id="sel-in-ch">
+                <option value="-1" selected>Auto (Loudest XLR)</option>
+                <option value="0">Channel 1 (XLR 1)</option>
+                <option value="1">Channel 2 (XLR 2)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Output Channel</label>
+              <select id="sel-out-ch">
+                <option value="L">Left Only</option>
+                <option value="R">Right Only</option>
+                <option value="BOTH" selected>Both (L+R)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Sweep Amplitude (Safety Cap &le; 0.35)</label>
+              <input id="inp-amp" type="number" step="0.01" min="0.005" max="0.35" value="0.10" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Seat Label</label>
+              <input id="inp-label" type="text" placeholder="e.g. Variations CIEM L Seat 1" />
+            </div>
+            <button class="primary" id="btn-capture" onclick="captureSweep()">Record 4s ESS Sweep</button>
+          </div>
+          <p class="muted" id="audio-backend-note">Checking audio devices...</p>
+        </div>
+
+        <div class="card">
+          <h2>Import REW / AutoEq Sweeps &amp; Anchor Panel EQs</h2>
+          <p class="muted">Prefer recording sweeps in REW? Export as text (<code>.txt</code> / <code>.frd</code>) and import directly into any role.</p>
+          <div class="form-row">
+            <div class="field">
+              <label>Import Role</label>
+              <select id="sel-imp-role">
+                <option value="ref_l">Reference: Blessing 2 (Left)</option>
+                <option value="ref_r">Reference: Blessing 2 (Right)</option>
+                <option value="dut_l" selected>DUT: Variations CIEM (Left)</option>
+                <option value="dut_r">DUT: Variations CIEM (Right)</option>
+                <option value="depth_shallow">Depth Check: Shallow (-2 mm)</option>
+                <option value="depth_deep">Depth Check: Deep (+2 mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>REW .txt / CSV File</label>
+              <input id="inp-file" type="file" accept=".txt,.csv,.frd" />
+            </div>
+            <button onclick="importSweepFile()">Import File</button>
+          </div>
+
+          <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">
+          <h3>Perceptual Validation Panel — 1-Click Reference Anchor EQs</h3>
+          <p class="muted">Apply these Oratory1990 Harman EQs to your reference gear (excluded from SM58 math fusion, used strictly for A/B perceptual validation):</p>
+          <div class="form-row">
+            <button onclick="downloadAnchor('blessing2','apo')">Blessing 2 (APO)</button>
+            <button onclick="downloadAnchor('blessing2','easyeffects')">Blessing 2 (EasyEffects)</button>
+            <button onclick="downloadAnchor('he400se','apo')">HE400SE (APO)</button>
+            <button onclick="downloadAnchor('he400se','easyeffects')">HE400SE (EasyEffects)</button>
+            <button onclick="downloadAnchor('q701','apo')">AKG Q701 (APO)</button>
+            <button onclick="downloadAnchor('q701','easyeffects')">AKG Q701 (EasyEffects)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Stage 0 Diagnostics &amp; Recorded Sweeps</h2>
+        <div id="diag-alerts"></div>
+        <div class="kpi-grid" id="diag-kpis"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Role</th><th>Label</th><th>Bass Tilt</th><th>SNR</th><th>Peak dBFS</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="sweep-table-body">
+              <tr><td colspan="7" class="muted">No sweeps recorded yet. Click "Load Synthetic CIEM Demo" in the header to test the full pipeline, or record/import sweeps above.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Stage 0: DUT Left vs. Right Channel Balance (High Confidence &le; 8–10 kHz)</h3>
+          <div id="plot-lr" class="plot-box-sm"></div>
+        </div>
+        <div class="card">
+          <h3>Stage 0: Harmonic Distortion (THD % vs. Frequency)</h3>
+          <div id="plot-thd" class="plot-box-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SM58 SUBSTITUTION -->
+    <section id="tab-substitution" class="tab-pane">
+      <div class="card">
+        <h2>Objective Acoustic Substitution Estimate (&hat;y<sub>obj</sub> &plusmn; 1&sigma;<sub>obj</sub>)</h2>
+        <p class="muted">
+          Projected via <code>&hat;y_obj(f) = L_Blessing2_711(f) + [M_Variations(f) &minus; M_Blessing2(f)]</code>.
+          Shaded envelope combines empirical reseat MAD, depth-sensitivity divergence, Blessing 2 unit variance, and the bare-R59 acoustic-load epistemic floor (widening cleanly above ~4 kHz).
+        </p>
+        <div id="plot-sub" class="plot-box"></div>
+      </div>
+      <div class="card">
+        <h3>Raw Coupler Substitution Ratio &Delta;<sub>jig</sub>(f) &amp; Insertion-Depth Divergence &sigma;<sub>depth</sub>(f)</h3>
+        <div id="plot-delta" class="plot-box-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PSYCHOACOUSTIC LAB -->
+    <section id="tab-psycho" class="tab-pane">
+      <div class="alert info">
+        <strong>Band 2 Structured Psychoacoustics (1.5 kHz – 14 kHz):</strong>
+        Wear your <strong>custom Moondrop Variations CIEM</strong> on your &lt;1 &Omega; DAC at a comfortable volume (~68–72 dB SPL).
+        Click any 1/3-octave band below to alternate between a <strong>1 kHz reference noise burst</strong> and the target band.
+        Adjust the slider to log how much <strong>LOUDER (+dB) or QUIETER (&minus;dB)</strong> that band sounds relative to neutral / your EQ'd Blessing 2 &amp; HE400SE. Repeat 3 blind trials for repeatability weighting!
+      </div>
+
+      <div class="card">
+        <h2>1/3-Octave Narrowband Pink-Noise Loudness Matcher (Griesinger / Owliophile Method)</h2>
+        <div class="form-row">
+          <div class="field" style="max-width:220px;">
+            <label>Master Output Volume (Safety Limited)</label>
+            <input id="psy-vol" type="range" min="0.02" max="0.35" step="0.01" value="0.12" oninput="updateAudioVol()" />
+          </div>
+          <div class="field" style="max-width:220px;">
+            <label>Anchor Reference Device</label>
+            <input id="psy-anchor" type="text" value="EQ'd Moondrop Blessing 2 + HE400SE" />
+          </div>
+          <button id="btn-stop-noise" class="danger" onclick="stopAllWebAudio()">Stop Audio</button>
+          <button onclick="resetNarrowbandSliders()">Zero Sliders (New Blind Trial)</button>
+          <button class="primary" onclick="savePsychoTrial()">Save Trial to Session</button>
+        </div>
+
+        <div class="slider-grid" id="narrowband-grid"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Slow Sine-Sweep Ear-Canal Resonance Hunter (Cut-Only Peaks)</h2>
+          <p class="muted">Sweep gently across 4–14 kHz to pinpoint sharp CIEM ear-canal or undamped BA/EST spikes. Never boost narrow sine-sweep dips.</p>
+          <div class="form-row">
+            <div class="field">
+              <label>Sine Frequency: <strong id="sine-freq-lbl">8000 Hz</strong></label>
+              <input id="sine-freq" type="range" min="2000" max="15000" step="25" value="8000" oninput="updateSineFreq()" />
+            </div>
+            <button id="btn-sine-toggle" onclick="toggleSineTone()">Play Sine Tone</button>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Estimated Excess (+dB to Cut)</label>
+              <input id="peak-db" type="number" step="0.5" min="1.0" max="10.0" value="4.5" />
+            </div>
+            <div class="field">
+              <label>Cut Q-Factor (2–10)</label>
+              <input id="peak-q" type="number" step="0.5" min="2.0" max="10.0" value="6.0" />
+            </div>
+            <button class="primary" onclick="addSinePeakMarker()">Mark Peak (Cut-Only)</button>
+          </div>
+          <div id="sine-peaks-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Saved Perceptual Trials</h2>
+          <div id="trials-list" class="muted">No perceptual trials saved yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FUSION & OVERLAP CHECK -->
+    <section id="tab-fusion" class="tab-pane">
+      <div id="overlap-alert-box"></div>
+      <div class="card">
+        <h2>Inverse-Variance Bayesian Fusion (&hat;y<sub>fused</sub> &plusmn; 1&sigma;<sub>fused</sub>)</h2>
+        <p class="muted">
+          Objective SM58 substitution dominates 30 Hz–1.5 kHz; both estimators cross-check in 1.5–4 kHz; psychoacoustic matching takes over smoothly above ~4.5 kHz.
+        </p>
+        <div id="plot-fusion" class="plot-box"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Confidence Shrinkage Factor c(f) (Tikhonov Gating)</h3>
+          <div id="plot-conf" class="plot-box-sm"></div>
+        </div>
+        <div class="card">
+          <h3>Overlap Consistency Test z(f) in 1.5 kHz – 4 kHz (|z| &le; 2.0 Target)</h3>
+          <div id="plot-zscore" class="plot-box-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: REGULARIZED PEQ & EXPORT -->
+    <section id="tab-peq" class="tab-pane">
+      <div class="card">
+        <h2>Regularization Guardrails &amp; Target Preference</h2>
+        <div class="form-row">
+          <div class="field">
+            <label>Max PEQ Bands (3–12)</label>
+            <input id="opt-bands" type="number" min="3" max="12" value="8" />
+          </div>
+          <div class="field">
+            <label>Shrinkage &lambda; (Higher = Safer)</label>
+            <input id="opt-lambda" type="number" step="0.1" min="0" max="5" value="0.5" />
+          </div>
+          <div class="field">
+            <label>Max Boost (dB)</label>
+            <input id="opt-boost" type="number" step="0.5" min="0" max="8" value="6.0" />
+          </div>
+          <div class="field">
+            <label>Bass Shelf Pref (&plusmn;dB)</label>
+            <input id="opt-bass" type="number" step="0.5" min="-6" max="6" value="0.0" />
+          </div>
+          <div class="field">
+            <label>Treble Tilt Pref (&plusmn;dB)</label>
+            <input id="opt-treble" type="number" step="0.5" min="-6" max="6" value="0.0" />
+          </div>
+          <button class="primary" onclick="applyOptAndCalibrate()">Re-Optimize EQ</button>
+        </div>
+
+        <div class="form-row" style="margin-top:12px;">
+          <button class="primary" onclick="exportProfile('apo')">Export Equalizer APO (.txt — Windows)</button>
+          <button class="primary" onclick="exportProfile('easyeffects')">Export EasyEffects (.json — Linux)</button>
+          <button onclick="exportProfile('camilladsp')">Export CamillaDSP (.yml)</button>
+          <button onclick="exportProfile('fir')">Export Min-Phase FIR (.wav 48 kHz)</button>
+          <button onclick="exportProfile('csv')">Export Full Data + &sigma;(f) (.csv)</button>
+          <button id="btn-audition" onclick="toggleAuditionEQ()">Live Pink-Noise A/B Audition (EQ ON)</button>
+          <button id="btn-audition-bypass" onclick="toggleAuditionBypass()" disabled>Bypass EQ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Predicted Corrected Response vs. Harman IE 2019v2 &amp; Applied EQ Curve</h2>
+        <div class="kpi-grid" id="peq-kpis"></div>
+        <div id="plot-peq" class="plot-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>Generated Parametric EQ Table (RBJ Biquad — Equalizer APO / EasyEffects Exact)</h2>
+        <table>
+          <thead>
+            <tr><th>Layer</th><th>Channel</th><th>Type</th><th>Freq (Hz)</th><th>Gain (dB)</th><th>Q</th></tr>
+          </thead>
+          <tbody id="peq-table-body">
+            <tr><td colspan="6" class="muted">Run calibration to generate filters.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const ISO_BANDS = [1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500];
+    let currentSession = null;
+    let currentResult = null;
+    let narrowbandValues = Object.fromEntries(ISO_BANDS.map(f => [f, 0.0]));
+
+    // --- Tab switching ---
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        window.dispatchEvent(new Event('resize'));
+      });
+    });
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3600);
+    }
+
+    async function api(url, opts = {}) {
+      const r = await fetch(url, opts);
+      if (!r.ok) {
+        let detail = await r.text();
+        try { detail = JSON.parse(detail).detail || detail; } catch {}
+        throw new Error(detail);
+      }
+      return r.json();
+    }
+
+    // --- Initialization ---
+    async function initApp() {
+      buildNarrowbandUI();
+      try {
+        const devs = await api('/api/devices');
+        const inSel = document.getElementById('sel-in-dev');
+        const outSel = document.getElementById('sel-out-dev');
+        inSel.innerHTML = (devs.inputs || []).map(d => `<option value="${d.id}">${d.name}</option>`).join('') || '<option value="">No input detected</option>';
+        outSel.innerHTML = (devs.outputs || []).map(d => `<option value="${d.id}">${d.name}</option>`).join('') || '<option value="">No output detected</option>';
+        // Auto-select UMC202HD for mic input and Apple/USB DAC dongle for headphone output
+        const umcIn = (devs.inputs || []).find(d => /umc202|behringer/i.test(d.name + ' ' + d.id));
+        if (umcIn) inSel.value = umcIn.id;
+        const dacOut = (devs.outputs || []).find(d => /apple|usb-c|headphone|dongle|dac/i.test(d.name + ' ' + d.id));
+        if (dacOut) outSel.value = dacOut.id;
+        document.getElementById('audio-backend-note').textContent =
+          `Audio backend: ${devs.backend}` + (devs.note ? ` — ${devs.note}` : '');
+      } catch (e) {
+        document.getElementById('audio-backend-note').textContent = 'Audio device probe failed: ' + e.message;
+      }
+      await refreshSession();
+    }
+
+    async function refreshSession() {
+      currentSession = await api('/api/session');
+      document.getElementById('sel-ref').value = currentSession.reference_id;
+      document.getElementById('sel-target').value = currentSession.target_id;
+      const oc = currentSession.optimizer_config;
+      document.getElementById('opt-bands').value = oc.max_bands;
+      document.getElementById('opt-lambda').value = oc.shrinkage_lambda;
+      document.getElementById('opt-boost').value = oc.max_boost_db;
+      document.getElementById('opt-bass').value = oc.bass_shelf_preference_db;
+      document.getElementById('opt-treble').value = oc.treble_tilt_preference_db;
+      renderSweepsTable();
+      renderTrialsAndPeaks();
+    }
+
+    async function updateSettings() {
+      await api('/api/session/settings', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          reference_id: document.getElementById('sel-ref').value,
+          target_id: document.getElementById('sel-target').value,
+        })
+      });
+    }
+
+    async function applyOptAndCalibrate() {
+      const oc = {
+        ...currentSession.optimizer_config,
+        max_bands: parseInt(document.getElementById('opt-bands').value, 10),
+        shrinkage_lambda: parseFloat(document.getElementById('opt-lambda').value),
+        max_boost_db: parseFloat(document.getElementById('opt-boost').value),
+        bass_shelf_preference_db: parseFloat(document.getElementById('opt-bass').value),
+        treble_tilt_preference_db: parseFloat(document.getElementById('opt-treble').value),
+      };
+      await api('/api/session/settings', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ optimizer_config: oc })
+      });
+      await runCalibration();
+    }
+
+    async function loadDemoSession() {
+      await api('/api/session/demo', { method: 'POST' });
+      await refreshSession();
+      await runCalibration();
+      toast('Loaded synthetic Variations CIEM reshell demo & computed regularized PEQ!');
+    }
+
+    async function resetSession() {
+      await api('/api/session/reset', { method: 'POST' });
+      currentResult = null;
+      await refreshSession();
+      toast('Session cleared.');
+    }
+
+    async function saveSession() {
+      const res = await api('/api/session/save', { method: 'POST' });
+      toast('Session saved: ' + res.name + '.json');
+    }
+
+    async function captureSweep() {
+      const btn = document.getElementById('btn-capture');
+      btn.disabled = true;
+      btn.textContent = 'Recording 4s sweep...';
+      try {
+        const role = document.getElementById('sel-role').value;
+        const label = document.getElementById('inp-label').value || `${role} seat ${currentSession.sweeps.length + 1}`;
+        await api('/api/sweeps/capture', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            role,
+            label,
+            input_device: document.getElementById('sel-in-dev').value || null,
+            output_device: document.getElementById('sel-out-dev').value || null,
+            input_channel: parseInt(document.getElementById('sel-in-ch').value, 10),
+            output_channel: document.getElementById('sel-out-ch').value,
+            amplitude: parseFloat(document.getElementById('inp-amp').value),
+            duration: 4.0,
+          })
+        });
+        await refreshSession();
+        toast('Sweep captured & deconvolved!');
+      } catch (e) {
+        toast('Capture error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Record 4s ESS Sweep';
+      }
+    }
+
+    async function importSweepFile() {
+      const fileInput = document.getElementById('inp-file');
+      if (!fileInput.files.length) return toast('Select a REW .txt or CSV file first.');
+      const fd = new FormData();
+      fd.append('role', document.getElementById('sel-imp-role').value);
+      fd.append('label', fileInput.files[0].name);
+      fd.append('file', fileInput.files[0]);
+      try {
+        await api('/api/sweeps/import', { method: 'POST', body: fd });
+        await refreshSession();
+        toast('Imported sweep: ' + fileInput.files[0].name);
+      } catch (e) {
+        toast('Import failed: ' + e.message);
+      }
+    }
+
+    async function deleteSweep(id) {
+      await api(`/api/sweeps/${id}`, { method: 'DELETE' });
+      await refreshSession();
+    }
+
+    function renderSweepsTable() {
+      const tbody = document.getElementById('sweep-table-body');
+      const sweeps = currentSession?.sweeps || [];
+      if (!sweeps.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No sweeps recorded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sweeps.map(s => `
+        <tr>
+          <td><span class="badge info">${s.role}</span></td>
+          <td>${s.label}</td>
+          <td>${s.bass_tilt_db != null ? s.bass_tilt_db.toFixed(1) + ' dB' : '—'}</td>
+          <td>${s.snr_db != null ? `<span class="badge ${s.snr_db >= 28 ? 'ok' : s.snr_db >= 15 ? 'warn' : 'bad'}">${s.snr_db.toFixed(1)} dB</span>` : '—'}</td>
+          <td>${s.peak_dbfs != null ? s.peak_dbfs.toFixed(1) : '—'}</td>
+          <td>${s.rejected_as_leak ? `<span class="badge bad" title="${s.rejection_reason||''}">Leak Rejected</span>` : (s.snr_db != null && s.snr_db < 15 ? '<span class="badge bad">Too Noisy — Check Mic/Vol</span>' : '<span class="badge ok">Valid</span>')}</td>
+          <td><button class="danger" style="padding:3px 7px;" onclick="deleteSweep('${s.id}')">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function runCalibration() {
+      try {
+        currentResult = await api('/api/calibrate', { method: 'POST' });
+        await refreshSession();
+        renderAllPlotsAndTables(currentResult);
+        toast('Calibration & regularized PEQ complete.');
+      } catch (e) {
+        toast('Calibration error: ' + e.message);
+      }
+    }
+
+    function darkLayout(title, yTitle, yRange = null) {
+      return {
+        title: { text: title, font: { color: '#e6ecf5', size: 13 } },
+        paper_bgcolor: '#171c26',
+        plot_bgcolor: '#111620',
+        font: { color: '#cbd5e1', size: 11 },
+        margin: { l: 55, r: 20, t: 36, b: 44 },
+        xaxis: {
+          type: 'log', title: 'Frequency (Hz)', gridcolor: '#232c3d',
+          range: [Math.log10(20), Math.log10(20000)],
+          tickvals: [20, 50, 100, 200, 500, 1000, 2000, 4000, 8000, 16000],
+          ticktext: ['20', '50', '100', '200', '500', '1k', '2k', '4k', '8k', '16k'],
+        },
+        yaxis: { title: yTitle, gridcolor: '#232c3d', zerolinecolor: '#475569', ...(yRange ? { range: yRange } : {}) },
+        legend: { orientation: 'h', y: -0.22 },
+      };
+    }
+
+    function renderAllPlotsAndTables(res) {
+      const f = res.frequencies;
+      const d = res.diagnostics;
+
+      // Stage 0 alerts & KPIs
+      const alertsEl = document.getElementById('diag-alerts');
+      alertsEl.innerHTML = (d.warnings || []).map(w =>
+        `<div class="alert ${d.hardware_fault_suspected ? 'bad' : 'warn'}">${w}</div>`
+      ).join('') || '<div class="alert info">Stage 0 checks clean: no hardware faults or severe leaks flagged.</div>';
+
+      document.getElementById('diag-kpis').innerHTML = `
+        <div class="kpi"><div class="label">L/R Max Diff (50–8k)</div><div class="val">${d.lr_max_diff_db_50_8k != null ? d.lr_max_diff_db_50_8k + ' dB' : 'N/A'}</div></div>
+        <div class="kpi"><div class="label">Peak THD (100–8k)</div><div class="val">${d.max_thd_percent_100_8k != null ? d.max_thd_percent_100_8k + '%' : 'N/A'}</div></div>
+        <div class="kpi"><div class="label">Leaks Rejected</div><div class="val">${d.leak_rejected_count}</div></div>
+        <div class="kpi"><div class="label">Depth Breakpoint</div><div class="val">${d.depth_break_freq_hz ? d.depth_break_freq_hz + ' Hz' : 'Not Tested'}</div></div>
+        <div class="kpi"><div class="label">Overlap Max |z|</div><div class="val">${res.overlap_max_abs_z != null ? res.overlap_max_abs_z : 'N/A'}</div></div>
+      `;
+
+      // Stage 0 L/R plot
+      if (res.lr_diff_db) {
+        Plotly.newPlot('plot-lr', [
+          { x: f, y: res.lr_diff_db, name: 'L − R (dB)', line: { color: '#38bdf8', width: 2 } },
+          { x: [20, 20000], y: [2, 2], name: '+2 dB', line: { color: '#fbbf24', dash: 'dot', width: 1 } },
+          { x: [20, 20000], y: [-2, -2], name: '−2 dB', line: { color: '#fbbf24', dash: 'dot', width: 1 } },
+        ], darkLayout('DUT Left − Right Channel Difference', 'dB', [-8, 8]), { responsive: true });
+      }
+
+      // Stage 0 THD plot
+      const dutSweeps = (currentSession.sweeps || []).filter(s => (s.role === 'dut_l' || s.role === 'dut_r') && s.thd_percent && !s.rejected_as_leak);
+      if (dutSweeps.length) {
+        const thdTraces = dutSweeps.slice(0, 4).map(s => ({ x: s.frequencies, y: s.thd_percent, name: s.label, line: { width: 1.5 } }));
+        Plotly.newPlot('plot-thd', thdTraces, darkLayout('DUT Harmonic Distortion (THD %)', 'THD (%)', [0, 6]), { responsive: true });
+      }
+
+      // Tab 2: Substitution plot
+      if (res.objective_est_db) {
+        const upper = res.objective_est_db.map((v, i) => v + res.objective_sigma_db[i]);
+        const lower = res.objective_est_db.map((v, i) => v - res.objective_sigma_db[i]);
+        const traces = [
+          { x: [...f, ...[...f].reverse()], y: [...upper, ...lower.reverse()], fill: 'toself', fillcolor: 'rgba(56,189,248,0.18)', line: { color: 'transparent' }, name: '±1σ_obj (Epistemic + Repeatability)' },
+          { x: f, y: res.objective_est_db, name: 'Objective Est (SM58 Sub)', line: { color: '#38bdf8', width: 2.2 } },
+          { x: f, y: res.target_curve, name: res.target_name, line: { color: '#34d399', dash: 'dash', width: 2 } },
+          { x: f, y: res.ref_db_curve, name: 'Blessing 2 (IEC-711 Ref)', line: { color: '#94a3b8', dash: 'dot', width: 1.5 } },
+        ];
+        if (res.stock_variations_curve) {
+          traces.push({ x: f, y: res.stock_variations_curve, name: 'Stock Variations (IEC-711)', line: { color: '#fbbf24', dash: 'dot', width: 1.5 } });
+        }
+        Plotly.newPlot('plot-sub', traces, darkLayout('Objective Substitution Estimate (Reliable ≤ 4 kHz)', 'Relative SPL (dB)', [-15, 18]), { responsive: true });
+
+        const dTraces = [{ x: f, y: res.delta_jig_db, name: 'Δ_jig = Variations − Blessing 2', line: { color: '#a78bfa', width: 2 } }];
+        if (res.depth_sigma_db) {
+          dTraces.push({ x: f, y: res.depth_sigma_db, name: 'Depth Sensitivity σ_depth (dB)', line: { color: '#f87171', width: 1.8 } });
+        }
+        Plotly.newPlot('plot-delta', dTraces, darkLayout('Raw Substitution Delta & Depth Divergence', 'dB'), { responsive: true });
+      }
+
+      // Tab 4: Bayesian Fusion & Consistency
+      document.getElementById('overlap-alert-box').innerHTML = res.overlap_warning
+        ? `<div class="alert bad">${res.overlap_warning}</div>`
+        : (res.overlap_max_abs_z != null ? `<div class="alert info">Overlap cross-check (1.5–4 kHz) passed: max |z| = ${res.overlap_max_abs_z} (&le; 2.0). Objective substitution and psychoacoustic trials are mutually consistent.</div>` : '');
+
+      const fUp = res.fused_est_db.map((v, i) => v + res.fused_sigma_db[i]);
+      const fLo = res.fused_est_db.map((v, i) => v - res.fused_sigma_db[i]);
+      const fTraces = [
+        { x: [...f, ...[...f].reverse()], y: [...fUp, ...fLo.reverse()], fill: 'toself', fillcolor: 'rgba(167,139,250,0.2)', line: { color: 'transparent' }, name: '±1σ_fused' },
+        { x: f, y: res.fused_est_db, name: 'Fused Hybrid Estimate', line: { color: '#a78bfa', width: 2.6 } },
+        { x: f, y: res.target_curve, name: res.target_name, line: { color: '#34d399', dash: 'dash', width: 2 } },
+      ];
+      if (res.objective_est_db) fTraces.push({ x: f, y: res.objective_est_db, name: 'Objective SM58 Sub', line: { color: '#38bdf8', width: 1.4, dash: 'dot' } });
+      if (res.psychoacoustic_est_db) fTraces.push({ x: f, y: res.psychoacoustic_est_db, name: 'Psychoacoustic Trials', line: { color: '#fbbf24', width: 1.6 } });
+      Plotly.newPlot('plot-fusion', fTraces, darkLayout('Hybrid Bayesian Fusion (Objective + Psychoacoustic)', 'Relative SPL (dB)', [-15, 18]), { responsive: true });
+
+      Plotly.newPlot('plot-conf', [
+        { x: f, y: res.confidence_weight, name: 'Confidence c(f)', fill: 'tozeroy', line: { color: '#34d399', width: 2 } },
+      ], darkLayout('Uncertainty Shrinkage Weight c(f)', 'Weight [0..1]', [0, 1.05]), { responsive: true });
+
+      if (res.overlap_z_scores) {
+        Plotly.newPlot('plot-zscore', [
+          { x: f, y: res.overlap_z_scores, name: 'z(f)', line: { color: '#38bdf8', width: 2 } },
+          { x: [1500, 4000], y: [2, 2], name: '+2σ limit', line: { color: '#f87171', dash: 'dash' } },
+          { x: [1500, 4000], y: [-2, -2], name: '−2σ limit', line: { color: '#f87171', dash: 'dash' } },
+        ], darkLayout('Normalized Discrepancy z(f) = (Obj − Psy) / σ_comb', 'z-score', [-4, 4]), { responsive: true });
+      }
+
+      // Tab 5: Regularized PEQ & Predicted Curve
+      document.getElementById('peq-kpis').innerHTML = `
+        <div class="kpi"><div class="label">Required Preamp</div><div class="val">${res.preamp_db.toFixed(2)} dB</div></div>
+        <div class="kpi"><div class="label">Shared PEQ Bands</div><div class="val">${res.filters.length}</div></div>
+        <div class="kpi"><div class="label">Layer 1 L/R Bands</div><div class="val">${res.lr_filters.length}</div></div>
+        <div class="kpi"><div class="label">Max EQ Slope</div><div class="val">${res.max_slope_db_per_oct.toFixed(1)} dB/oct</div></div>
+        <div class="kpi"><div class="label">Reference Frame</div><div class="val" style="font-size:0.9rem;">${res.reference_frame}</div></div>
+      `;
+
+      Plotly.newPlot('plot-peq', [
+        { x: f, y: res.target_curve, name: res.target_name, line: { color: '#34d399', dash: 'dash', width: 2 } },
+        { x: f, y: res.fused_est_db, name: 'Before EQ (Fused Est)', line: { color: '#f87171', width: 1.6, dash: 'dot' } },
+        { x: f, y: res.predicted_corrected_db, name: 'Predicted After EQ', line: { color: '#38bdf8', width: 2.6 } },
+        { x: f, y: res.regularized_target_eq_db, name: 'Regularized Target Gain', line: { color: '#fbbf24', width: 1.4, dash: 'dot' } },
+        { x: f, y: res.eq_response_db, name: 'Actual Biquad EQ Curve', line: { color: '#a78bfa', width: 2 } },
+      ], darkLayout('Final Regularized Parametric EQ & Predicted Corrected Response', 'dB', [-15, 18]), { responsive: true });
+
+      const allRows = [...res.lr_filters, ...res.filters];
+      document.getElementById('peq-table-body').innerHTML = allRows.map(flt => `
+        <tr>
+          <td><span class="badge ${flt.layer === 'channel_balance' ? 'warn' : flt.layer === 'sine_peak_cut' ? 'bad' : 'info'}">${flt.layer}</span></td>
+          <td>${flt.channel}</td>
+          <td><strong>${flt.filter_type}</strong></td>
+          <td>${flt.freq_hz.toFixed(1)}</td>
+          <td style="color:${flt.gain_db >= 0 ? '#34d399' : '#f87171'};font-weight:600;">${flt.gain_db >= 0 ? '+' : ''}${flt.gain_db.toFixed(2)}</td>
+          <td>${flt.q.toFixed(3)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // --- Psychoacoustic Lab UI & Web Audio API Synthesizer ---
+    let audioCtx = null;
+    let activeOsc = null;
+    let activeNoiseNodes = null;
+    let altTimer = null;
+    let activeBandFreq = null;
+    let auditionState = { active: false, bypassed: false, nodes: null };
+
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function createPinkNoiseBuffer(ctx, seconds = 4) {
+      const len = ctx.sampleRate * seconds;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const out = buf.getChannelData(0);
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886*b0 + w*0.0555179;
+        b1 = 0.99332*b1 + w*0.0750759;
+        b2 = 0.96900*b2 + w*0.1538520;
+        b3 = 0.86650*b3 + w*0.3104856;
+        b4 = 0.55000*b4 + w*0.5329522;
+        b5 = -0.7616*b5 - w*0.0168980;
+        out[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.08;
+        b6 = w * 0.115926;
+      }
+      return buf;
+    }
+
+    function stopAllWebAudio() {
+      clearInterval(altTimer);
+      altTimer = null;
+      activeBandFreq = null;
+      document.querySelectorAll('.band-col').forEach(el => el.classList.remove('playing'));
+      if (activeOsc) { try { activeOsc.stop(); } catch {} activeOsc = null; }
+      document.getElementById('btn-sine-toggle').textContent = 'Play Sine Tone';
+      document.getElementById('btn-sine-toggle').classList.remove('active-audio');
+      if (activeNoiseNodes) { try { activeNoiseNodes.src.stop(); } catch {} activeNoiseNodes = null; }
+      if (auditionState.nodes) { try { auditionState.nodes.src.stop(); } catch {} auditionState.nodes = null; }
+      auditionState.active = false;
+      document.getElementById('btn-audition').classList.remove('active-audio');
+      document.getElementById('btn-audition-bypass').disabled = true;
+    }
+
+    function updateAudioVol() {
+      const vol = parseFloat(document.getElementById('psy-vol').value);
+      if (activeNoiseNodes?.master) activeNoiseNodes.master.gain.value = vol;
+      if (window._sineGain) window._sineGain.gain.value = vol * 0.45;
+    }
+
+    function buildNarrowbandUI() {
+      const grid = document.getElementById('narrowband-grid');
+      grid.innerHTML = ISO_BANDS.map(freq => `
+        <div class="band-col" id="band-col-${freq}">
+          <div style="font-weight:600;">${freq >= 1000 ? (freq/1000).toFixed(freq % 1000 === 0 ? 0 : 1) + ' kHz' : freq + ' Hz'}</div>
+          <div class="band-val" id="band-val-${freq}">0.0 dB</div>
+          <input type="range" min="-10" max="10" step="0.5" value="0"
+            oninput="onBandSlider(${freq}, this.value)" />
+          <button style="width:100%;padding:5px;" onclick="toggleBandBurst(${freq})">A/B vs 1k</button>
+        </div>
+      `).join('');
+    }
+
+    function onBandSlider(freq, val) {
+      narrowbandValues[freq] = parseFloat(val);
+      document.getElementById(`band-val-${freq}`).textContent = (val >= 0 ? '+' : '') + parseFloat(val).toFixed(1) + ' dB';
+      if (activeBandFreq === freq && activeNoiseNodes?.compGain) {
+        // Applying -excess gain makes the band sound equal to 1 kHz if slider tracks perceived excess!
+        activeNoiseNodes.compGain.gain.value = Math.pow(10, -narrowbandValues[freq] / 20);
+      }
+    }
+
+    function toggleBandBurst(freq) {
+      if (activeBandFreq === freq) { stopAllWebAudio(); return; }
+      stopAllWebAudio();
+      activeBandFreq = freq;
+      document.getElementById(`band-col-${freq}`).classList.add('playing');
+
+      const ctx = ensureAudioCtx();
+      const src = ctx.createBufferSource();
+      src.buffer = createPinkNoiseBuffer(ctx, 4);
+      src.loop = true;
+
+      // Cascaded 1/3-octave bandpass (Q ≈ 4.32)
+      const bp1 = ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.Q.value = 4.32; bp1.frequency.value = freq;
+      const bp2 = ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.Q.value = 4.32; bp2.frequency.value = freq;
+      const compGain = ctx.createGain();
+      const master = ctx.createGain();
+      master.gain.value = parseFloat(document.getElementById('psy-vol').value);
+
+      src.connect(bp1); bp1.connect(bp2); bp2.connect(compGain); compGain.connect(master); master.connect(ctx.destination);
+      src.start();
+      activeNoiseNodes = { src, bp1, bp2, compGain, master };
+
+      let isTest = true;
+      const tick = () => {
+        const fNow = isTest ? freq : 1000.0;
+        const gNow = isTest ? Math.pow(10, -narrowbandValues[freq] / 20) : 1.0;
+        bp1.frequency.setTargetAtTime(fNow, ctx.currentTime, 0.015);
+        bp2.frequency.setTargetAtTime(fNow, ctx.currentTime, 0.015);
+        compGain.gain.setTargetAtTime(gNow, ctx.currentTime, 0.015);
+        isTest = !isTest;
+      };
+      tick();
+      altTimer = setInterval(tick, 1000);
+    }
+
+    function resetNarrowbandSliders() {
+      ISO_BANDS.forEach(f => {
+        narrowbandValues[f] = 0.0;
+        const col = document.getElementById(`band-col-${f}`);
+        col.querySelector('input').value = 0;
+        document.getElementById(`band-val-${f}`).textContent = '0.0 dB';
+      });
+      toast('Sliders reset to 0 dB for a fresh blind trial.');
+    }
+
+    async function savePsychoTrial() {
+      const points = ISO_BANDS.map(f => ({ freq_hz: f, perceived_excess_db: narrowbandValues[f] }));
+      await api('/api/psychoacoustic/trials', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          id: '',
+          label: `Blind Trial ${(currentSession.psychoacoustic_trials?.length || 0) + 1}`,
+          anchor_device: document.getElementById('psy-anchor').value,
+          points,
+        })
+      });
+      await refreshSession();
+      toast('Saved narrowband matching trial!');
+    }
+
+    function toggleSineTone() {
+      if (activeOsc) { stopAllWebAudio(); return; }
+      stopAllWebAudio();
+      const ctx = ensureAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = parseFloat(document.getElementById('sine-freq').value);
+      gain.gain.value = parseFloat(document.getElementById('psy-vol').value) * 0.45;
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start();
+      activeOsc = osc;
+      window._sineGain = gain;
+      const btn = document.getElementById('btn-sine-toggle');
+      btn.textContent = 'Stop Sine Tone';
+      btn.classList.add('active-audio');
+    }
+
+    function updateSineFreq() {
+      const f = parseFloat(document.getElementById('sine-freq').value);
+      document.getElementById('sine-freq-lbl').textContent = `${f} Hz`;
+      if (activeOsc && audioCtx) activeOsc.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.01);
+    }
+
+    async function addSinePeakMarker() {
+      const freq_hz = parseFloat(document.getElementById('sine-freq').value);
+      const estimated_excess_db = parseFloat(document.getElementById('peak-db').value);
+      const q = parseFloat(document.getElementById('peak-q').value);
+      await api('/api/psychoacoustic/peaks', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ freq_hz, estimated_excess_db, q, notes: 'Sine-sweep verified peak' })
+      });
+      await refreshSession();
+      toast(`Marked cut-only resonance peak @ ${freq_hz} Hz (-${estimated_excess_db} dB, Q=${q})`);
+    }
+
+    async function deleteTrial(id) {
+      await api(`/api/psychoacoustic/trials/${id}`, { method: 'DELETE' });
+      await refreshSession();
+    }
+
+    async function deletePeak(idx) {
+      await api(`/api/psychoacoustic/peaks/${idx}`, { method: 'DELETE' });
+      await refreshSession();
+    }
+
+    function renderTrialsAndPeaks() {
+      const tEl = document.getElementById('trials-list');
+      const trials = currentSession?.psychoacoustic_trials || [];
+      tEl.innerHTML = trials.length ? trials.map(t => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
+          <div><strong>${t.label}</strong> <span class="muted">(${t.points.length} bands — ${t.anchor_device})</span></div>
+          <button class="danger" style="padding:3px 7px;" onclick="deleteTrial('${t.id}')">×</button>
+        </div>
+      `).join('') : '<span class="muted">No perceptual trials saved yet.</span>';
+
+      const pEl = document.getElementById('sine-peaks-list');
+      const peaks = currentSession?.sine_peak_markers || [];
+      pEl.innerHTML = peaks.length ? peaks.map((p, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.84rem;">
+          <span>Cut <strong>−${p.estimated_excess_db} dB</strong> @ <strong>${p.freq_hz} Hz</strong> (Q=${p.q})</span>
+          <button class="danger" style="padding:2px 6px;" onclick="deletePeak(${i})">×</button>
+        </div>
+      `).join('') : '<span class="muted" style="font-size:0.82rem;">No sine-sweep peak cuts marked yet.</span>';
+    }
+
+    // --- Live A/B EQ Pink Noise Audition ---
+    function toggleAuditionEQ() {
+      if (auditionState.active) { stopAllWebAudio(); return; }
+      if (!currentResult || !currentResult.filters.length) return toast('Run calibration first to audition EQ.');
+      stopAllWebAudio();
+      const ctx = ensureAudioCtx();
+      const src = ctx.createBufferSource();
+      src.buffer = createPinkNoiseBuffer(ctx, 5);
+      src.loop = true;
+
+      const preGain = ctx.createGain();
+      preGain.gain.value = Math.pow(10, currentResult.preamp_db / 20);
+      let node = src;
+      node.connect(preGain);
+      node = preGain;
+
+      const typeMap = { PK: 'peaking', LSC: 'lowshelf', HSC: 'highshelf' };
+      const filterNodes = currentResult.filters.map(f => {
+        const bf = ctx.createBiquadFilter();
+        bf.type = typeMap[f.filter_type] || 'peaking';
+        bf.frequency.value = f.freq_hz;
+        bf.gain.value = f.gain_db;
+        bf.Q.value = f.q;
+        node.connect(bf);
+        node = bf;
+        return { bf, targetGain: f.gain_db };
+      });
+      const master = ctx.createGain();
+      master.gain.value = 0.2;
+      node.connect(master);
+      master.connect(ctx.destination);
+      src.start();
+
+      auditionState = { active: true, bypassed: false, nodes: { src, preGain, filterNodes, master } };
+      document.getElementById('btn-audition').classList.add('active-audio');
+      const bypBtn = document.getElementById('btn-audition-bypass');
+      bypBtn.disabled = false;
+      bypBtn.textContent = 'Bypass EQ (Currently ON)';
+    }
+
+    function toggleAuditionBypass() {
+      if (!auditionState.active || !auditionState.nodes) return;
+      auditionState.bypassed = !auditionState.bypassed;
+      const { preGain, filterNodes } = auditionState.nodes;
+      filterNodes.forEach(({ bf, targetGain }) => {
+        bf.gain.setTargetAtTime(auditionState.bypassed ? 0.0 : targetGain, audioCtx.currentTime, 0.015);
+      });
+      preGain.gain.setTargetAtTime(
+        auditionState.bypassed ? 0.7 : Math.pow(10, currentResult.preamp_db / 20),
+        audioCtx.currentTime,
+        0.015
+      );
+      document.getElementById('btn-audition-bypass').textContent =
+        auditionState.bypassed ? 'Enable EQ (Currently BYPASSED)' : 'Bypass EQ (Currently ON)';
+    }
+
+    function exportProfile(fmt) {
+      window.location.href = `/api/export/${fmt}`;
+    }
+
+    function downloadAnchor(device, fmt) {
+      window.location.href = `/api/anchor-eq/${device}?fmt=${fmt}`;
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
